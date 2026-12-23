@@ -1,0 +1,31 @@
+name: Check cursors
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 1 * * 0'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check shipped cursors and Windows hot spots
+        run: python tests/check.py
+      - name: Check browser scripts
+        run: |
+          node --check extension/art.js
+          node --check extension/toggle.js
+          node --check extension/worker.js
+      - name: Rebuild without installing the theme
+        run: .\build.ps1
+      - name: Check rebuilt cursors
+        run: python tests/check.py

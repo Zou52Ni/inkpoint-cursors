@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inkpoint · Web cursors</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px "Segoe UI",system-ui,"Microsoft YaHei UI",sans-serif;color:#171a20;background:#f3f4f6}
+body{margin:0} main{width:min(1040px,92%);margin:0 auto;padding:34px 0}
+header,.intro,nav,footer{display:flex;align-items:center;gap:12px;justify-content:space-between}
+header{padding-bottom:18px;border-bottom:1px solid #d8dbe0}
+.logo{display:flex;gap:2px;align-items:center;font-size:23px;font-weight:650;letter-spacing:-.04em}
+.logo img{width:42px;margin-left:-4px}button{border:0;cursor:pointer;background:none;color:inherit;font:inherit}
+#language{font-size:15px;font-weight:550;padding:8px 12px}
+button:focus-visible{outline:3px solid #376bde}
+.intro{flex-wrap:wrap;margin:36px 0 28px}
+h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.04em;font-weight:650;margin:0}
+p{color:#525a65;margin:.55em 0 0;line-height:1.5}
+nav{padding:4px;border:1px solid #d8dce0;border-radius:12px;background:#fff;gap:0}
+nav button{padding:10px 19px;border-radius:8px;font-size:14px;min-width:95px}
+button[aria-pressed=true]{background:#17191d;color:white}
+#board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#d9dce1;border:1px solid #d9dce1;border-radius:18px;gap:1px;overflow:hidden}
+.sample{display:grid;justify-items:center;align-content:center;background:white;gap:8px;min-height:165px;user-select:none}
+.sample:first-child{grid-column:span 2}
+.sample span{font-weight:500}.sample img{width:76px;height:76px}
+.sample:hover,.sample:focus-visible{outline:none;box-shadow:inset 0 0 0 2px #6a83d5}
+#board.dark{background:#35383d;border-color:#35383d}
+.dark .sample{background:#17191d;color:white}
+footer{padding:21px 0;flex-wrap:wrap;font-size:14px;color:#565b66}
+label{display:flex;gap:6px;align-items:center;cursor:pointer}input{accent-color:#17191d}
+@media(max-width:720px){#board{grid-template-columns:repeat(2,minmax(0,1fr))}.sample{min-height:135px}.intro{margin:22px 0 18px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="logo"><img src="extension/icon.png" alt="">Inkpoint</div><button id="language">简体中文</button></header>
+<div class="intro">
+  <div><h1 id="title">Web cursors</h1><p id="tip">Hover over any tile. Switch modes to compare the pointer on your screen.</p></div>
+  <nav><button id="custom" aria-pressed="true">Inkpoint</button><button id="default" aria-pressed="false">Browser</button></nav>
+</div>
+<section id="board"></section>
+<footer><span id="note">This preview changes the cursor only inside the tiles.</span>
+<label><input type="checkbox" id="dark"><span id="theme">Dark background</span></label></footer>
+</main>
+<script src="extension/art.js"></script>
+<script>
+const el = id => document.getElementById(id);
+const names = [
+  ["Resize column","调整列宽"],["Resize row","调整行高"],["Zoom in","放大图片"],
+  ["Zoom out","缩小图片"],["Grab","抓取"],["Grabbing","抓取中"],["Cell","单元格"],
+  ["Vertical text","竖排文本"],["Copy","复制"],["Alias","快捷方式"],["Context menu","上下文菜单"]
+];
+let custom = true, zh = location.hash === "#zh";
+function draw() {
+  document.documentElement.lang = zh ? "zh-CN" : "en";
+  el("language").textContent = zh ? "English" : "简体中文";
+  el("tip").textContent = zh ? "将鼠标移到方格内，切换模式对比鼠标指针。" : "Hover over any tile. Switch modes to compare the pointer on your screen.";
+  el("note").textContent = zh ? "这里只改变方格内的指针，不会修改系统设置。" : "This preview changes the cursor only inside the tiles.";
+  el("title").textContent = zh ? "网页指针" : "Web cursors";
+  el("theme").textContent = zh ? "深色背景" : "Dark background";
+  el("default").textContent = zh ? "浏览器默认" : "Browser";
+  el("default").setAttribute("aria-pressed",!custom);
+  el("custom").setAttribute("aria-pressed",custom);
+  el("board").replaceChildren();
+  Object.entries(inkpointArt).forEach(([name, css], i) => {
+    const item = document.createElement("div");
+    item.className = "sample";
+    item.style.cursor = custom ? css : name;
+    const img = document.createElement("img");
+    img.src = css.match(/data:image\/png;base64,[a-zA-Z0-9+/=]+/g).pop();
+    img.alt = "";
+    img.draggable = false;
+    const text = document.createElement("span");
+    text.textContent = names[i][Number(zh)];
+    item.append(img, text);
+    el("board").append(item);
+  });
+}
+el("language").onclick = () => {zh = !zh; draw()};
+el("default").onclick = () => {custom = false; draw()};
+el("custom").onclick = () => {custom = true; draw()};
+el("dark").onchange = e => el("board").classList.toggle("dark",e.target.checked);
+draw();
+</script>
+</body>
+</html>

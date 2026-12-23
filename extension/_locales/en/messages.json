@@ -1,0 +1,6 @@
+{
+  "description": {
+    "message": "Use sharp black-and-white cursors for image zoom, resizing and dragging on the current page. Click again to restore its cursors."
+  },
+  "toggle": { "message": "Toggle Inkpoint cursors on this page" }
+}

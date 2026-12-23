@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Inkpoint Cursors",
+  "version": "1.0.0",
+  "default_locale": "en",
+  "description": "__MSG_description__",
+  "permissions": ["activeTab", "scripting"],
+  "icons": { "128": "icon.png" },
+  "action": { "default_icon": "icon.png", "default_title": "__MSG_toggle__" },
+  "background": { "service_worker": "worker.js" }
+}

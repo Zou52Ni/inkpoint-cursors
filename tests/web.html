@@ -1,0 +1,63 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Inkpoint Cursors · Browser smoke test</title>
+<output>FAIL — open this file in Edge or Chrome after building the extension.</output>
+<div id="target" style="cursor: zoom-in; transition: opacity 40ms"><span>Hover target</span></div>
+<script>
+  // Exercise the unmodified content scripts without installing an extension.
+  const output = document.querySelector("output");
+  const states = [];
+  window.chrome ??= {};
+  chrome.runtime = { sendMessage: async enabled => states.push(enabled) };
+  let pending;
+  window.requestAnimationFrame = fn => { pending = fn; return 1; };
+  window.cancelAnimationFrame = () => { pending = null; };
+  function point(node, type = "pointermove") {
+    node.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: "mouse" }));
+    pending?.();
+  }
+  function check(condition, label) {
+    if (!condition) {
+      output.textContent = "FAIL — " + label;
+      throw new Error(label);
+    }
+  }
+</script>
+<script src="../extension/art.js"></script>
+<script src="../extension/toggle.js"></script>
+<script>
+  const node = document.querySelector("#target");
+  const cursor = element => getComputedStyle(element).cursor;
+  const animation = node.animate({ opacity: [1, 0.8] }, 10000);
+  const roles = "zoom-in zoom-out row-resize col-resize grab grabbing cell vertical-text copy alias context-menu".split(" ");
+  let passed = false;
+  point(node.firstChild, "pointerover");
+  check(cursor(node.firstChild).includes("image-set(") && cursor(node) === "zoom-in", "inherited cursor");
+  for (const role of roles) {
+    node.style.cursor = role;
+    point(node);
+    const value = cursor(node);
+    check(value.includes("image-set(") && value.includes("data:image/png") && value.endsWith(role), role);
+  }
+  for (const role of ["pointer", "text", "none", "url(data:,example), zoom-in"]) {
+    node.style.cursor = role;
+    point(node);
+    check(!cursor(node).includes("image-set("), "preserve " + role);
+  }
+  node.style.cursor = "grab";
+  node.onpointerdown = () => { node.style.cursor = "grabbing"; };
+  point(node, "pointerdown");
+  check(cursor(node).includes("image-set(") && cursor(node).endsWith("grabbing"), "drag");
+  node.style.cursor = "copy";
+  passed = true;
+</script>
+<script src="../extension/art.js"></script>
+<script src="../extension/toggle.js"></script>
+<script>
+  if (passed) {
+    point(node);
+    check(cursor(node) === "copy" && states.join() === "true,false", "restore the latest cursor");
+    check(animation.effect.target === node && node.style.transition === "opacity 40ms", "preserve page motion");
+    output.textContent = "PASS — 11 cursors, hover, drag, opt-out and restoration.";
+  }
+</script>
