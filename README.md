@@ -18,6 +18,8 @@ Extract the Windows ZIP and open `Preview.html` in Chrome or Edge. Move the poin
 
 The installer writes the native files and `previous.json` to `%LOCALAPPDATA%\Microsoft\Windows\Cursors\Inkpoint`. Installing again while Inkpoint is active preserves the backup. Switching in from another scheme saves that scheme as the new restore point. Keep the files for your original scheme in place.
 
+If another scheme named **Inkpoint** points outside the installation folder, setup stops before replacing the scheme. Preserve that scheme under a different name and free the name **Inkpoint** before retrying. Restore rejects incomplete backup entries before changing any pointer settings. If that happens, use **Mouse Properties → Pointers** to select the previous scheme manually.
+
 If Windows blocks an unsigned script, use **Mouse Properties → Pointers → Browse** to select files from `cursors` manually and save the scheme under a new name. If Person Select reverts after a system refresh, running the installer again refreshes that role.
 
 ## Optional web cursors
@@ -42,11 +44,12 @@ The `extras` folder also includes the 11 styles as individual CUR files for apps
 
 ## Build and check
 
-The prebuilt files are ready to use. To regenerate them on 64-bit Windows with .NET Framework 4.8 and WPF, run the following in PowerShell from the repository root. The Python checks use only the standard library.
+The prebuilt files are ready to use. To regenerate them on 64-bit Windows with .NET Framework 4.8 and WPF, run the following in PowerShell from the repository root. The Python checks use only the standard library. The installer test checks backup entries and scheme paths in memory without changing Windows settings.
 
 ```powershell
 .\build.ps1
 python tests/check.py
+.\tests\installer.ps1
 ```
 
 The generator in [src](src) draws each size independently at triple resolution, then downsamples with alpha-aware filtering. Static cursors include 32, 40, 48, 56, 64, 72, 80, 96, 112 and 128 px. The working and busy animations run for 24 frames per loop in six sizes up to 96 px. Open `tests/web.html` locally in Chrome or Edge for the browser smoke test. Building and testing leave the selected Windows scheme alone.
