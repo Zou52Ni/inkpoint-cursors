@@ -48,6 +48,29 @@ function Set-Entries($Entries) {
     }
 }
 
+function Assert-Backup($Entries) {
+    if ($Entries -isnot [array] -or $Entries.Count -ne $names.Count) {
+        throw (Localized 'Incomplete backup.' '指针备份不完整。')
+    }
+    foreach ($entry in $Entries) {
+        # Only an explicit null pair means the original registry value was absent.
+        if ($null -eq $entry -or $null -eq $entry.PSObject.Properties['Kind'] -or
+            $null -eq $entry.PSObject.Properties['Value'] -or
+            (($null -eq $entry.Kind) -ne ($null -eq $entry.Value))) {
+            throw (Localized 'Invalid cursor backup entry.' '指针备份中的记录无效。')
+        }
+    }
+}
+
+function Assert-InkpointPaths($Paths) {
+    foreach ($path in $Paths) {
+        if (![IO.Path]::IsPathRooted($path) -or
+            ![IO.Path]::GetFullPath($path).StartsWith("$root\", [StringComparison]::OrdinalIgnoreCase)) {
+            throw (Localized 'Another scheme uses the name Inkpoint. Save it under a different name first.' '已有其他方案使用 Inkpoint 名称，请先将其另存为其他名称。')
+        }
+    }
+}
+
 function Update-Pointers {
     if (![Inkpoint.Native]::SystemParametersInfoW(87, 0, [IntPtr]::Zero, 2)) {
         throw (Localized 'Windows could not reload the cursors.' 'Windows 无法重新加载指针。')
@@ -72,9 +95,7 @@ if ($Restore) {
         throw (Localized 'No previous cursor settings were saved.' '还没有可恢复的指针备份。')
     }
     $saved = Get-Content -LiteralPath $backup -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($saved.Count -ne $names.Count) {
-        throw (Localized 'Incomplete backup.' '指针备份不完整。')
-    }
+    Assert-Backup $saved
 } else {
     $files = foreach ($role in $roles) {
         $ext = if ($role -in 'AppStarting','Wait') { '.ani' } else { '.cur' }
@@ -106,7 +127,12 @@ try {
     if (!$Restore) {
         $schemes = $cursors.CreateSubKey('Schemes')
         $previousScheme = Read-Entry $schemes 'Inkpoint'
-        if ($cursors.GetValue('') -ne 'Inkpoint') {
+        if ($null -ne $previousScheme.Kind) {
+            Assert-InkpointPaths ($previousScheme.Value -split ',')
+        }
+        if ($cursors.GetValue('') -eq 'Inkpoint') {
+            Assert-InkpointPaths $before[0..($roles.Count - 1)].Value
+        } else {
             $before | ConvertTo-Json | Set-Content -LiteralPath $backup -Encoding UTF8
         }
     }

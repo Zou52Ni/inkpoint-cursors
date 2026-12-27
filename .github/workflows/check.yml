@@ -20,6 +20,9 @@ jobs:
           persist-credentials: false
       - name: Check shipped cursors and Windows hot spots
         run: python tests/check.py
+      - name: Check installer safeguards
+        shell: powershell
+        run: .\tests\installer.ps1
       - name: Check browser scripts
         run: |
           node --check extension/art.js
